@@ -110,10 +110,38 @@ function filterSettings() {
 $('settingsSearchInput').addEventListener('input', filterSettings);
 document.querySelectorAll('.settings-nav button').forEach(button => button.addEventListener('click', () => $(button.dataset.target).scrollIntoView({behavior: 'smooth'})));
 
+function formatStorageSize(bytes) {
+  if (!Number.isFinite(bytes)) return 'Size unavailable';
+  let size = bytes;
+  let unit = bytes === 1 ? 'byte' : 'bytes';
+  for (const nextUnit of ['KB', 'MB', 'GB', 'TB', 'PB', 'EB']) {
+    if (size < 1000) break;
+    size /= 1000;
+    unit = nextUnit;
+  }
+  return `${Math.floor(size)} ${unit}`;
+}
+let uptimeTimer;
 function formatUptime(seconds) {
-  if (!Number.isFinite(seconds)) return 'Uptime unavailable';
-  const minutes = Math.floor(seconds / 60), hours = Math.floor(minutes / 60), days = Math.floor(hours / 24);
-  return `Uptime ${days ? `${days}d ` : ''}${hours % 24}h ${minutes % 60}m`;
+  const units = [['Day', 86400], ['Hour', 3600], ['Minute', 60]];
+  const [unit, duration] = units.find(([, duration]) => seconds >= duration) || ['Second', 1];
+  const count = Math.floor(seconds / duration);
+  return `Uptime ${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+function syncUptime(seconds) {
+  clearInterval(uptimeTimer);
+  const display = $('apiUptime');
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    display.textContent = 'Uptime unavailable';
+    return;
+  }
+  const sampledAt = performance.now();
+  const render = () => {
+    const elapsed = (performance.now() - sampledAt) / 1000;
+    display.textContent = formatUptime(seconds + elapsed);
+  };
+  render();
+  uptimeTimer = setInterval(render, 1000);
 }
 async function checkHealth() {
   if (healthInFlight || document.hidden) return;
@@ -125,7 +153,7 @@ async function checkHealth() {
     $('connectionStatus').hidden = $('connectionSeparator').hidden = true;
     const version = typeof response.version === 'string' && response.version.trim() ? response.version.trim() : null;
     $('apiVersion').textContent = version ? `API v${version}` : 'API version unavailable';
-    $('apiUptime').textContent = formatUptime(response.uptime_seconds);
+    syncUptime(response.uptime_seconds);
     const uiVersion = $('versionFooter').dataset.uiVersion;
     const mismatch = Boolean(uiVersion && version && uiVersion !== version);
     $('versionWarning').hidden = !mismatch;
@@ -135,7 +163,7 @@ async function checkHealth() {
     $('connectionStatus').textContent = 'Connection error';
     $('connectionStatus').hidden = $('connectionSeparator').hidden = false;
     $('apiVersion').textContent = 'API version unavailable';
-    $('apiUptime').textContent = 'Uptime unavailable';
+    syncUptime(null);
     $('versionWarning').hidden = true;
   } finally { healthInFlight = false; }
 }
@@ -384,9 +412,9 @@ $('deleteSelected').addEventListener('click', async () => {
   } catch (error) { showLibraryError(`Could not delete selected documents: ${error.message}`); }
   finally { selectionBusyState(false); }
 });
-function catalogParams(offset = 0, limit = catalogPageSize === 'endless' ? 50 : Number(catalogPageSize)) {
+function catalogParams() {
   const params = new URLSearchParams({
-    q: $('librarySearch').value.trim(), offset: String(offset), limit: String(limit),
+    q: $('librarySearch').value.trim(), offset: '0', limit: catalogPageSize === 'endless' ? '50' : catalogPageSize,
     scope: $('filterScope').value,
     type: $('filterType').value, author: $('filterAuthor').value.trim(),
     favorite: $('filterFavorite').value, reading_state: $('filterReading').value,
@@ -396,10 +424,9 @@ function catalogParams(offset = 0, limit = catalogPageSize === 'endless' ? 50 : 
   document.querySelectorAll('#filterTags input:checked').forEach(input => params.append('tag', input.value));
   return params;
 }
-function hasActiveCatalogFilters() {
-  return Boolean($('filterScope').value !== 'all' || $('filterType').value || $('filterAuthor').value.trim() ||
-    $('filterFavorite').value || $('filterReading').value ||
-    document.querySelector('#filterTags input:checked'));
+function hasActiveCatalogFilters(params = catalogParams()) {
+  return Boolean(params.get('scope') !== 'all' || params.get('type') || params.get('author') ||
+    params.get('favorite') || params.get('reading_state') || params.has('tag'));
 }
 function updateFilterButtonState() {
   const active = hasActiveCatalogFilters();
@@ -409,14 +436,17 @@ function updateFilterButtonState() {
 }
 function renderTagFilters(names) {
   availableTags = names;
-  const selected = new Set([...document.querySelectorAll('#filterTags input:checked')].map(input => input.value.toLocaleLowerCase()));
+  const selected = [...document.querySelectorAll('#filterTags input:checked')].map(input => input.value);
+  const selectedKeys = new Set(selected.map(name => name.toLocaleLowerCase()));
+  const availableKeys = new Set(names.map(name => name.toLocaleLowerCase()));
+  const displayed = [...names, ...selected.filter(name => !availableKeys.has(name.toLocaleLowerCase()))];
   const target = $('filterTags'); target.replaceChildren();
-  for (const name of names) {
+  for (const name of displayed) {
     const label = element('label', 'filter-tag'); const input = document.createElement('input');
-    input.type = 'checkbox'; input.value = name; input.checked = selected.has(name.toLocaleLowerCase());
+    input.type = 'checkbox'; input.value = name; input.checked = selectedKeys.has(name.toLocaleLowerCase());
     input.addEventListener('change', () => loadCatalog()); label.append(input, document.createTextNode(name)); target.append(label);
   }
-  if (!names.length) target.append(element('span', '', 'No tags yet'));
+  if (!displayed.length) target.append(element('span', '', 'No tags yet'));
 }
 async function documentMutation(id, suffix, options, onSuccess) {
   const confirmed = catalogItems.get(id);
@@ -797,21 +827,28 @@ async function loadCatalog(append = false, preserve = false, requestedPage = nul
   if (append && (catalogPageSize !== 'endless' || catalogLoading || catalogLoaded >= catalogTotal)) return;
   updateFilterButtonState();
   const generation = ++catalogGeneration;
-  const signature = catalogParams(0).toString();
+  const params = catalogParams();
+  const signature = params.toString();
+  const activeFilters = hasActiveCatalogFilters(params);
+  const filtered = Boolean(params.get('q')) || activeFilters;
+  const loadPage = offset => {
+    params.set('offset', String(offset));
+    return api(`/api/documents?${params}`);
+  };
   const sameQuery = signature === catalogSignature;
   if (!preserve || !sameQuery) catalogPage = 0;
   if (requestedPage !== null) catalogPage = requestedPage;
   const endless = catalogPageSize === 'endless';
-  const limit = endless ? 50 : Number(catalogPageSize);
+  const limit = Number(params.get('limit'));
   const offset = endless ? (append && sameQuery ? catalogLoaded : 0) : catalogPage * catalogEffectivePageSize;
   catalogLoading = true;
   if (endless && catalogTotal) { $('catalogEndlessStatus').hidden = false; $('catalogEndlessStatus').textContent = 'Loading more results…'; }
   try {
-    let data = await api(`/api/documents?${catalogParams(offset, limit)}`);
+    let data = await loadPage(offset);
     if (generation !== catalogGeneration) return;
     if (!endless && offset >= data.total && data.total > 0) {
       catalogPage = Math.ceil(data.total / data.limit) - 1;
-      data = await api(`/api/documents?${catalogParams(catalogPage * data.limit, limit)}`);
+      data = await loadPage(catalogPage * data.limit);
       if (generation !== catalogGeneration) return;
     }
     let items = [...data.items];
@@ -819,7 +856,7 @@ async function loadCatalog(append = false, preserve = false, requestedPage = nul
       const target = Math.min(data.total, Math.max(limit, catalogLoaded));
       const oldIds = [...$('documentGrid').children].map(cardKey);
       while (items.length < data.total && (items.length < target || oldIds.some(id => !items.some(item => catalogKey(item) === id)))) {
-        const more = await api(`/api/documents?${catalogParams(items.length, limit)}`);
+        const more = await loadPage(items.length);
         if (generation !== catalogGeneration) return;
         if (!more.items.length) break;
         items.push(...more.items);
@@ -847,13 +884,12 @@ async function loadCatalog(append = false, preserve = false, requestedPage = nul
       catalogLoaded = endless ? items.length : offset + items.length;
     }
     renderTagFilters(data.available_tags || []); updateFilterButtonState();
-    $('libraryCount').textContent = `${data.total} ${data.total === 1 ? 'result' : 'results'}`;
+    const totalDocuments = `${data.library_total} Documents`;
+    $('libraryCount').textContent = filtered ? `${data.document_total} Selected of ${totalDocuments}` : totalDocuments;
+    $('librarySize').textContent = formatStorageSize(data.library_total_bytes);
     $('libraryEmpty').hidden = data.total !== 0;
-    const filtered = Boolean($('librarySearch').value.trim() || $('filterScope').value !== 'all' || $('filterType').value ||
-      $('filterAuthor').value.trim() || $('filterFavorite').value || $('filterReading').value ||
-      document.querySelector('#filterTags input:checked'));
-    $('libraryEmptyTitle').textContent = filtered ? ($('filterScope').value === 'bookshelves' ? 'No matching bookshelves' : 'No matching documents') : 'No books or PDFs yet';
-    $('libraryEmptyText').textContent = hasActiveCatalogFilters() ? 'Clear filters or try another search.' :
+    $('libraryEmptyTitle').textContent = filtered ? (params.get('scope') === 'bookshelves' ? 'No matching bookshelves' : 'No matching documents') : 'No books or PDFs yet';
+    $('libraryEmptyText').textContent = activeFilters ? 'Clear filters or try another search.' :
       filtered ? 'Try another search.' : 'Add a PDF, EPUB, or DoclingDocument JSON file to start your library.';
     $('libraryError').hidden = true;
   } catch (error) { if (generation === catalogGeneration) showLibraryError(`Could not load library: ${error.message}`); }

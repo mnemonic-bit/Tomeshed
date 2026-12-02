@@ -199,7 +199,9 @@ class OrganizationService:
                     results.sort(key=lambda item: not bool((sort_text(item) or "").strip()))
             page = results[offset:offset + limit]
             return jsonify(items=page, documents=[item for item in page if item["kind"] == "document"],
-                           total=len(results), library_total=len(all_rows), bookshelf_total=len(shelves),
+                           total=len(results), library_total=len(all_rows),
+                           library_total_bytes=sum(row["byte_size"] for row in all_rows),
+                           document_total=len(documents), bookshelf_total=len(shelves),
                            offset=offset, limit=limit, available_tags=self.suggestions(conn, user_id))
 
     def _routes(self):

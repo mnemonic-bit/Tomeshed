@@ -80,7 +80,7 @@ body.reader-open{overflow:hidden}.reader{position:fixed;inset:0;z-index:120;disp
 
 .document-grid .bookshelf-card{position:relative;flex:0 0 186px;min-width:0;padding:10px 10px 16px;border:1px solid var(--border-soft);border-radius:10px;background:var(--surface);box-shadow:0 3px 12px var(--menu-shadow)}
 .document-card.document-selected{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand),0 3px 12px var(--menu-shadow)}
-.selection-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px}.selection-actions span{margin-right:auto;color:var(--muted);font-size:.9rem}.selection-actions button{min-height:36px;padding:5px 10px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--fg)}.selection-actions button:disabled{opacity:.45;cursor:default}.selection-actions #deleteSelected:not(:disabled){border-color:var(--error-fg);color:var(--error-fg)}
+.selection-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px}.selection-actions button{min-height:36px;padding:5px 10px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--fg)}.selection-actions button:disabled{opacity:.45;cursor:default}.selection-actions #deleteSelected:not(:disabled){border-color:var(--error-fg);color:var(--error-fg)}
 .document-preview{position:relative}
 .document-selection-badge{position:absolute;top:16px;left:16px;z-index:2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brand);color:var(--on-brand);font-size:1.3rem;font-weight:700;line-height:1}
 .selection-actions label{font-size:.85rem;color:var(--muted)}

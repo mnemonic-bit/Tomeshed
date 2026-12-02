@@ -32,9 +32,17 @@ def test_catalog_supports_fifty_items_and_counts_authorized_shelves(module):
     second = client.get("/api/documents?limit=5&offset=5").json
     third = client.get("/api/documents?limit=5&offset=10").json
     assert all(page["total"] == 13 for page in (first, second, third))
+    assert all(page["document_total"] == page["library_total"] == 11 for page in (first, second, third))
     assert [len(page["items"]) for page in (first, second, third)] == [5, 5, 3]
     assert {item["id"] for page in (first, second, third) for item in page["items"]} == set(document_ids + shelf_ids)
     assert client.get("/api/documents?limit=50").json["limit"] == 50
     assert client.get("/api/documents?scope=bookshelves&limit=5").json["total"] == 2
     assert client.get("/api/documents?q=Page%200&limit=5").json["total"] == 10
     assert client.get("/api/documents?offset=-1").status_code == 400
+
+    create(client, "Page 0 shelf")
+    for offset in (0, 5, 10):
+        page = client.get(f"/api/documents?q=Page%200&limit=5&offset={offset}").json
+        assert (page["total"], page["document_total"], page["library_total"]) == (11, 10, 11)
+    shelf_only = client.get("/api/documents?q=Page%200&scope=bookshelves").json
+    assert (shelf_only["total"], shelf_only["document_total"], shelf_only["library_total"]) == (1, 0, 11)

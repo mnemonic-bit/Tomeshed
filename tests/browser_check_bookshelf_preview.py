@@ -264,15 +264,22 @@ def main():
                 phone_grid = phone.locator('#bookshelfPreviewGrid').bounding_box()
                 touch_x = phone_grid['x'] + phone_grid['width'] / 2
                 touch_y = phone_grid['y'] + phone_grid['height'] * .7
+                phone.locator('#bookshelfPreviewGrid').evaluate("""grid => {
+                  grid.dataset.touchScrollComplete = 'false';
+                  grid.addEventListener('scrollend', () => {
+                    grid.dataset.touchScrollComplete = 'true';
+                  }, {once: true});
+                }""")
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': touch_x, 'y': touch_y}]})
                 for step in range(1, 5):
                     cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': touch_x, 'y': touch_y - step * 30}]})
                     phone.wait_for_timeout(30)
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
                 phone.wait_for_function("document.querySelector('#bookshelfPreviewGrid').scrollTop > 0")
+                phone.wait_for_function("document.querySelector('#bookshelfPreviewGrid').dataset.touchScrollComplete === 'true'", timeout=2500)
                 assert phone.locator('#bookshelfPreviewBubble').is_visible()
                 phone.locator('#bookshelfPreviewClose').tap()
-                assert phone.locator('#bookshelfPreviewBubble').is_hidden()
+                phone.locator('#bookshelfPreviewBubble').wait_for(state='hidden', timeout=2500)
                 cover.tap()
                 phone.locator('#bookshelfDialog').wait_for(state='visible')
                 touch.close()

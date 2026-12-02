@@ -9,7 +9,8 @@ def test_catalog_combines_authorized_bookshelves_before_pagination(module):
     admin = signed_in(module)
     recipient, _ = user(module, admin, "shelfreader")
     outsider, _ = user(module, admin, "shelfoutsider")
-    visible = add_document(module, pdf_bytes(1), "pdf", "Visible document")
+    visible_source = pdf_bytes(1)
+    visible = add_document(module, visible_source, "pdf", "Visible document")
     private = add_document(module, pdf_bytes(1), "pdf", "Secret document")
     assert admin.patch(f"/api/documents/{private}/visibility", json={"visibility": "private"}).status_code == 200
     shared = create(admin, "Reading circle", [visible, private])
@@ -22,6 +23,7 @@ def test_catalog_combines_authorized_bookshelves_before_pagination(module):
 
     page = recipient.get("/api/documents?limit=2").json
     assert page["total"] == 3
+    assert page["document_total"] == page["library_total"] == 1
     assert len(page["items"]) == 2
     assert [item["id"] for item in page["items"]] == [owned["id"], shared["id"]]
     second = recipient.get("/api/documents?limit=2&offset=2").json
@@ -35,6 +37,8 @@ def test_catalog_combines_authorized_bookshelves_before_pagination(module):
 
     shelf_search = recipient.get("/api/documents?q=reading%20circle").json
     assert [item["id"] for item in shelf_search["items"]] == [shared["id"]]
+    assert shelf_search["document_total"] == 0 and shelf_search["library_total"] == 1
+    assert page["library_total_bytes"] == second["library_total_bytes"] == shelf_search["library_total_bytes"] == len(visible_source)
     assert recipient.get("/api/documents?q=reading%20circle&scope=documents").json["total"] == 0
     assert recipient.get("/api/documents?q=reading%20circle&scope=bookshelves").json["total"] == 1
     assert recipient.get("/api/documents?scope=bookshelves").json["total"] == 2

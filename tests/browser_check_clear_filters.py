@@ -58,7 +58,7 @@ def main():
                 page.reload()
                 page.locator("#filterTags input[value=History]").wait_for(state="attached")
                 page.locator("#librarySearch").fill("Book")
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '7 results'")
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '7 Selected of 9 Documents'")
                 assert page.locator("#activeFilters").count() == 0
                 page.locator("#filtersToggle").click()
                 clear = page.locator("#clearFilters")
@@ -86,7 +86,7 @@ def main():
                 assert clear.is_enabled()
                 assert page.locator("#filtersToggle").evaluate("button => button.classList.contains('has-active-filters')")
                 clear.click()
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '7 results'")
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '7 Selected of 9 Documents'")
                 assert page.locator("#librarySearch").input_value() == "Book"
                 assert page.locator("#sortField").input_value() == "title"
                 assert page.locator("#sortDirection").input_value() == "asc"

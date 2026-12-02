@@ -1,5 +1,6 @@
 # Bug 0052 — Bookshelf browser check fails its reader-position assertion after restart
 
+<<<<<<< Updated upstream
 **Status:** Resolved locally in `1.0.1`; awaiting a GitHub Actions rerun
 
 **Baseline:** Observed while verifying Bug 0051 in the working tree based on commit `15567a3c86b210a9feef293de2df216193b63261`, with `VERSION` set to `0.5.1`.
@@ -19,11 +20,27 @@ AssertionError
 ## Reproduction
 
 Run with the application dependencies, Playwright, and Chromium installed:
+=======
+**Status:** Open on the current checkout; outside the Bug 0051 repair
+
+**Baseline:** Observed on 2026-11-23 while verifying Bug 0051 on branch `develop` at commit `37748e29a7501a12036b2a2e62664a4eafa1d72f`. Bug 0051 increments `VERSION` from `1.0.0` to `1.0.1`; that version change does not include a Bug 0052 repair.
+
+## Observed behavior
+
+The independent review agent ran `tests/browser_check_bookshelves.py` and observed an assertion failure at line 258 after restarting the temporary server. The check compares the reopened document's reader-position label with the label recorded before restart. The failure stops the remaining bookshelf scenarios.
+
+The pre-existing bug index already assigned number 0052 and described a historical local resolution. The linked report was absent from this checkout. This report restores the link target and records current verification without claiming that the historical fix is present.
+
+## Reproduction
+
+Run with application dependencies, Playwright, and Chromium installed:
+>>>>>>> Stashed changes
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 /tmp/tomeshed-bug0045-venv/bin/python tests/browser_check_bookshelves.py
 ```
 
+<<<<<<< Updated upstream
 The check records reader-position labels for PDF, EPUB, and Docling bookshelf members, closes and reopens the reader, reloads the browser page, and restarts the temporary server. The observed assertion failure occurs in the loop that reopens each format after the restart and compares `#readerPosition` with the earlier label.
 
 ## Expected behavior
@@ -71,3 +88,24 @@ The reader now waits for all embedded EPUB image decode promises to settle befor
 **passed** — `git diff --check` exited with code 0.
 
 **not_run** — The complete validation gate and GitHub Actions rerun have not been run for this fix. The VDL source tree is absent from this workspace, so the implementation agent could not inspect the prototype.
+=======
+The script records PDF, EPUB, and Docling reading positions, restarts its temporary server, opens each document again, and compares the displayed label with the saved label.
+
+## Expected behavior
+
+After the server restarts, reopening a bookshelf document restores its saved reading position and the browser check passes the exact label comparison.
+
+## Diagnosis
+
+The current failure's cause was not investigated during the Bug 0051 repair. The failing browser check and reader implementation are unchanged by that repair. A historical report is available at commit `8e8a284d87423922af1460f42d8b38bbfec1986e` under this path; historical diagnosis and verification do not establish that the current checkout contains the correction.
+
+## Resolution
+
+Pending a separate repair. Preserve the exact position comparison when investigating the failure.
+
+## Verification
+
+- **failed:** The independent review agent ran the reproduction command above. The command exited with code 1 at `tests/browser_check_bookshelves.py:258`, comparing `#readerPosition` with `owner_labels[title]` after restart.
+- **failed:** The root agent ran `tests/run-all.sh` with `TOMESHED_TEST_PYTHON` and `TOMESHED_LOCK_PYTHON` set to `/tmp/tomeshed-bug0045-venv/bin/python`, `CONTAINER_ENGINE=podman`, `PYTHONDONTWRITEBYTECODE=1`, `PIP_DEFAULT_TIMEOUT=60`, and `PIP_RETRIES=1`. The gate exited with code 1 at the same line after passing 84 Python tests, both dependency-lock targets, the Feature 0001 browser check, and the repaired bookshelf preview check. The log is `/tmp/tomeshed-bug0051-gate.log`. Later browser checks and the container smoke check were not reached.
+- **not_run:** No Bug 0052 correction or regression verification was performed during the Bug 0051 repair.
+>>>>>>> Stashed changes

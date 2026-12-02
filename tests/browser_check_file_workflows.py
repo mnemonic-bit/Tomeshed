@@ -73,7 +73,7 @@ def main():
                     page.get_by_role('button',name='Add document').tap()
                     page.get_by_role('button',name='Choose local files').tap()
                 chooser.value.set_files(str(epub))
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '1 result'",timeout=60000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '1 Documents'",timeout=60000)
                 assert page.locator('.document-card').count()==1
                 page.locator('#closeImports').click()
                 picker_button=page.get_by_role('button',name='Add document')
@@ -83,12 +83,12 @@ def main():
                     picker_button.press('Enter')
                     page.get_by_role('button',name='Choose local files').press('Enter')
                 chooser.value.set_files([str(picker_pdf),str(picker_json)])
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '3 results'",timeout=60000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '3 Documents'",timeout=60000)
                 checks.append('touch EPUB picker and keyboard PDF/JSON picker')
                 page.evaluate("""() => {window.workflowSnapshots=[];window.workflowSampler=setInterval(async()=>{try{const jobs=(await (await fetch('/api/imports')).json()).jobs;window.workflowSnapshots.push(...jobs.filter(j=>j.original_filename.startsWith('Drop ') && j.original_filename!=='Drop Bad.pdf').map(j=>({name:j.original_filename,state:j.state,bytes:j.bytes_received})));}catch(_){ }},25)}""")
                 payload=[{'name':path.name,'data':base64.b64encode(path.read_bytes()).decode()} for path in (pdf,structured,bad)]
                 page.evaluate("""files => {const data=new DataTransfer();for(const item of files){const bytes=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0));data.items.add(new File([bytes],item.name));}document.dispatchEvent(new DragEvent('dragenter',{dataTransfer:data,bubbles:true,cancelable:true}));document.dispatchEvent(new DragEvent('drop',{dataTransfer:data,bubbles:true,cancelable:true}));}""",payload)
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '5 results'",timeout=60000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '5 Documents'",timeout=60000)
                 page.wait_for_function("[...document.querySelectorAll('.import-job')].some(row => row.textContent.includes('Drop Bad.pdf') && row.textContent.includes('failed'))")
                 assert page.locator('#fileDropTarget').is_hidden()
                 assert page.locator('.document-card').count()==5
@@ -113,7 +113,7 @@ def main():
                 with page.expect_file_chooser() as chooser:
                     failed_row.get_by_role('button',name='Retry').click()
                 chooser.value.set_files(str(pdf))
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '6 results'",timeout=60000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '6 Documents'",timeout=60000)
                 checks.append('failed browser retry with selected file')
                 page.locator('#closeImports').click()
                 card=page.locator('.document-card').filter(has_text='Drop Good').first
@@ -135,7 +135,7 @@ def main():
                     else: dialog.accept()
                 page.on('dialog',handle_dialog)
                 panel.get_by_role('button',name='Remove document').click()
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '5 results'")
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '5 Documents'")
                 assert page.locator('#reader').is_hidden()
                 assert 'was removed' in page.locator('#libraryNotice').inner_text()
                 checks.append('confirmed single document removal')
@@ -143,7 +143,7 @@ def main():
                 url=f'http://127.0.0.1:{remote.server_port}/Url_Book.pdf?token=secret#fragment'
                 page.locator('#importUrl').fill(url)
                 page.locator('#urlImportForm button').click()
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '6 results'",timeout=60000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '6 Documents'",timeout=60000)
                 page.locator('#closeImports').click()
                 url_card=page.locator('.document-card').filter(has_text='Url Book').first
                 url_card.locator('.document-open').dblclick()
@@ -167,7 +167,7 @@ def main():
                 assert page.locator('#settings-general').is_hidden()
                 dialog_decisions.append(False)
                 page.locator('#bulkClearButton').click()
-                assert page.locator('#libraryCount').inner_text()=='6 results'
+                assert page.locator('#libraryCount').inner_text()=='6 Documents'
                 assert page.locator('#settingsSuccess').is_hidden()
                 checks.append('administrator Settings Danger Zone search and cancellation')
                 def stale_clear(route):
@@ -177,10 +177,10 @@ def main():
                 page.locator('#settingsError').wait_for(state='visible')
                 assert page.locator('#settingsError').is_visible()
                 assert 'Library changed' in page.locator('#settingsError').inner_text()
-                assert page.locator('#libraryCount').inner_text()=='6 results'
+                assert page.locator('#libraryCount').inner_text()=='6 Documents'
                 page.unroute('**/api/library/clear',stale_clear)
                 page.locator('#bulkClearButton').click()
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '0 results'")
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '0 Documents'")
                 page.locator('#settingsSuccess').wait_for(state='visible')
                 assert dialog_text and '6 documents' in dialog_text[-1]
                 assert page.locator('#settingsSuccess').is_visible()

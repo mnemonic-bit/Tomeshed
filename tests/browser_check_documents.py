@@ -68,13 +68,13 @@ def main():
                 page.get_by_role("button", name="Set password and open library").click()
                 page.wait_for_url(base + "/")
                 page.locator("#uploadFile").set_input_files([str(path) for path in files])
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '3 results'", timeout=60000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '3 Documents'", timeout=60000)
                 assert 2 <= page.locator(".document-card").count() <= 3
                 assert page.evaluate("""async () => (await fetch('/api/preferences', {method:'PATCH',
                     headers:{'Content-Type':'application/json'}, body:JSON.stringify({page_size:'endless'})})).ok""")
                 page.reload()
                 page.wait_for_function("document.querySelectorAll('.document-card').length === 3")
-                assert page.locator("#libraryCount").inner_text() == "3 results"
+                assert page.locator("#libraryCount").inner_text() == "3 Documents"
                 assert page.locator(".document-art").count() >= 2
                 assert page.locator(".document-card .document-copy h3").count() == 3
                 assert page.locator(".document-card .document-copy p, .document-card .document-tags, .document-page-badge").count() == 0
@@ -233,10 +233,10 @@ def main():
                         time.sleep(.1)
                 else:
                     raise AssertionError("Tomeshed did not restart")
-                page.wait_for_function("document.querySelector('#libraryCount').textContent === '4 results'", timeout=20000)
+                page.wait_for_function("document.querySelector('#libraryCount').textContent === '4 Documents'", timeout=20000)
                 assert len(event_requests) > first_event_requests, "EventSource did not reconnect"
                 page.wait_for_function("document.querySelectorAll('.document-card').length === 4")
-                assert page.locator("#libraryCount").inner_text() == "4 results"
+                assert page.locator("#libraryCount").inner_text() == "4 Documents"
                 browser.close()
             (ARTIFACTS / "report.json").write_text(json.dumps({"result": "passed", "checks": [
                 "real imports", "cover tiles and reader counts", "mobile reader panel geometry", "import drawer states and geometry",

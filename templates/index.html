@@ -47,7 +47,7 @@
       <p id="libraryError" class="message error" role="alert" hidden></p>
       <p id="libraryNotice" class="message success" role="status" hidden></p>
       <div id="selectionActions" class="selection-actions" aria-label="Selected documents">
-        <span id="selectionCount" role="status">0 selected</span>
+        <span id="selectionCount" class="visually-hidden" role="status">0 selected</span>
         <label for="openSelectedDocument">Open document</label>
         <select id="openSelectedDocument" disabled><option value="">Choose a document</option></select>
         <button id="openSelected" type="button" disabled>Open</button>
@@ -159,7 +159,8 @@
   <div id="fileDropTarget" class="file-drop-target" role="status" hidden><strong>Drop documents to import</strong><span>PDF, EPUB, or DoclingDocument JSON</span></div>
   <aside id="importsDrawer" class="imports-drawer" aria-label="Import jobs" hidden><div class="drawer-heading"><h2>Imports</h2><button id="closeImports" type="button" aria-label="Close imports">×</button></div><button id="chooseLocalFile" type="button">Choose local files</button><form id="urlImportForm" class="url-import-form"><label for="importUrl">Direct PDF or EPUB URL</label><input id="importUrl" type="url" placeholder="https://example.com/book.pdf" required><button type="submit">Import URL</button></form><p id="importError" class="message error" role="alert" hidden></p><div id="importJobList" class="job-list"></div></aside>
   <footer id="versionFooter" class="version-footer" data-ui-version="{{ version }}">
-    <span id="libraryCount">0 items</span><span aria-hidden="true"> · </span>
+    <span id="libraryCount">0 Documents</span><span aria-hidden="true"> · </span>
+    <span id="librarySize">0 bytes</span><span aria-hidden="true"> · </span>
     <span id="connectionStatus" role="status" hidden></span><span id="connectionSeparator" aria-hidden="true" hidden> · </span><span>UI v{{ version }}</span><span aria-hidden="true"> · </span><span id="apiVersion">API checking…</span><span aria-hidden="true"> · </span><span id="apiUptime">Uptime checking…</span>
     <span id="versionWarning" class="version-warning" hidden><span id="versionWarningText"></span> <a href="{{ url_for('index') }}">Refresh page</a></span>
   </footer>

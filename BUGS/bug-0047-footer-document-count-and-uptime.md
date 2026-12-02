@@ -1,6 +1,6 @@
 # Bug 0047 — Footer counts and uptime do not match the requested display
 
-**Status:** Open
+**Status:** Resolved in `1.0.2`
 
 ## Observed behavior
 
@@ -23,12 +23,32 @@ The footer shows a count of catalog results rather than the total number of docu
 
 ## Diagnosis
 
-`static/app.js` writes `/api/documents` response `total` to `#libraryCount`; `organization_service.py` sets `total` to the number of catalog results, including bookshelves, and also returns a separate `library_total` document count. The response does not provide a separate count of documents matching the active query. `templates/index.html` renders `#selectionCount` in the main selection actions. `formatUptime()` in `static/app.js` produces abbreviated days, hours, and minutes and runs when `checkHealth()` receives a response. The VDL blueprint in `VDL/static/app.js` keeps an uptime baseline and refreshes its display every second; its unit selection also includes months and years, while this report requires days for every duration of one day or more.
+Before the fix, `static/app.js` used `/api/documents` response `total` for `#libraryCount`. `organization_service.py` counted both documents and bookshelves in `total` and returned the full document count in `library_total`. The response lacked a count of documents matching the active query. `templates/index.html` displayed `#selectionCount` in the main selection actions. `checkHealth()` called `formatUptime()` only after each health response, and `formatUptime()` displayed abbreviated days, hours, and minutes.
+
+The VDL blueprint reference in this report describes an uptime baseline and a one-second display refresh. `VDL/` was absent from the fix checkout.
 
 ## Resolution
 
-Pending.
+`/api/documents` returns `document_total` for the matching documents across all pages. The footer uses `library_total` for the full document count and displays `document_total` alongside it when search or filters are active. Active tag filters remain selected when a library change removes their last match.
+
+The main selection count is visually hidden and remains available to assistive technology. The footer estimates current uptime from the last health response and a monotonic browser clock. It updates each second and shows one whole-number unit with singular or plural wording. Both version labels remain visible.
 
 ## Verification
 
-**not_run** — This report documents the requested behavior; no UI change or browser check has been performed.
+**failed** — On the original implementation, the Chromium reproduction created a bookshelf alongside nine documents. The footer displayed `10 results` instead of `9 Documents` and the assertion exited with code 1.
+
+**passed** — The same Chromium reproduction exited with code 0 after the fix.
+
+**passed** — `python tests/browser_check_bug0047.py` covered paginated counts, zero matches, selection controls, import and deletion updates, version labels, and uptime unit changes between health checks.
+
+**passed** — Independent Chromium checks verified private-document access, connection failure and recovery, and responses arriving after search controls changed.
+
+**passed** — `python -m pytest -q tests/test_catalog_pagination.py tests/test_catalog_bookshelves.py tests/test_organization.py::test_combined_filters_pagination_sort_and_access_boundary` reported 4 passed.
+
+**passed** — `python -m pytest -q` reported 84 passed.
+
+**passed** — The existing Clear Filters, Documents, File Workflows, Pagination, Selection, Double Click, Filter Button State, and Feature 0001 Chromium checks exited with code 0.
+
+**passed** — `tests/container/check-lock.sh` resolved the pinned requirements for Linux amd64 and arm64.
+
+**passed** — `tests/container/smoke.sh --build` built an isolated Podman image. `/api/health` reported `1.0.2`, and the smoke check verified data persistence after container recreation.

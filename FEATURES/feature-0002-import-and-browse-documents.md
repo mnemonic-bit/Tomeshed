@@ -45,6 +45,7 @@ Give a signed-in user a responsive library of PDF, EPUB, and DoclingDocument JSO
 - For DoclingDocument JSON, show an exact page count only when the source contains stable page data. Otherwise show an unknown count. Do not store viewport-dependent pagination as an exact count.
 - Provide a header search field that matches title, author, and original filename without regard to letter case. Show an empty-result message when no document matches. Keep search and card actions keyboard accessible. Feature 0005 adds tags and document-text search.
 - Show the total number of library documents in the fixed footer. Limit each catalog response to the configured maximum page size and load additional pages on demand.
+- Immediately after the document count, show the total size of the preserved source files for documents the signed-in user can access. Keep the total across all pages and filters, and refresh it after imports and deletions. Display a whole number in the largest applicable decimal unit, starting with bytes and switching to KB at 1,000 bytes.
 - Show source type, title, author, byte size, import state, and any import or indexing error in the reader document panel. Feature 0005 adds editing and organization actions.
 
 ## API and access boundary
@@ -69,6 +70,7 @@ Give a signed-in user a responsive library of PDF, EPUB, and DoclingDocument JSO
 | AC-10 | Import-state changes reach an open browser through SSE. After the SSE connection returns, the browser refreshes jobs and cards from the API. | Browser check with a controlled SSE disconnect and reconnect. |
 | AC-11 | An upload above the configured size limit returns a clear error. A conversion that exceeds the configured time limit produces a `failed` job with a reason and leaves existing catalog records and source files intact. | Backend tests with reduced upload and conversion time limits. |
 | AC-12 | The library cards use VDL's centered layout and portrait preview treatment. Each document card shows its title beneath the thumbnail; document details appear in the Tomeshed reader's left panel. | Compare Tomeshed and current VDL card screenshots at 390 px and 1280 px widths; inspect the reader panel separately. |
+| AC-13 | The footer shows the size of accessible source files immediately after the count. The total stays consistent across pages and filters, updates after imports and deletions, and uses one unit at a time. | Catalog access test and footer browser check with pagination, unit boundaries, import, and deletion. |
 
 ## Reference and boundary
 
